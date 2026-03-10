@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>15 Puzzle Game</title>
+<style>
+body{
+    margin:0;
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    background:#0f172a;
+    font-family:Arial, sans-serif;
+    color:white;
+}
+h1{margin-bottom:5px;}
+
+.info{
+    margin:8px;
+}
+
+.board{
+    width:400px;
+    height:400px;
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    grid-template-rows:repeat(4,1fr);
+    gap:5px;
+    background:#1e293b;
+    padding:5px;
+    border-radius:10px;
+}
+
+.tile{
+    background:#3b82f6;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:28px;
+    font-weight:bold;
+    border-radius:8px;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.tile:hover{
+    background:#2563eb;
+}
+
+.empty{
+    background:transparent;
+    cursor:default;
+}
+
+button{
+    margin-top:10px;
+    padding:8px 15px;
+    border:none;
+    background:#10b981;
+    color:white;
+    border-radius:5px;
+    cursor:pointer;
+}
+button:hover{
+    background:#059669;
+}
+</style>
+</head>
+<body>
+
+<h1>15 Puzzle</h1>
+
+<div class="info">
+Moves: <span id="moves">0</span> |
+Time: <span id="time">0</span>s
+</div>
+
+<div class="board" id="board"></div>
+
+<button onclick="restart()">Restart</button>
+
+<script>
+const boardElement = document.getElementById("board");
+let tiles = [];
+let moves = 0;
+let timer = 0;
+let interval;
+
+function init(){
+    tiles = [...Array(15).keys()].map(n => n+1);
+    tiles.push(null);
+    shuffle();
+    moves = 0;
+    timer = 0;
+    document.getElementById("moves").textContent = moves;
+    document.getElementById("time").textContent = timer;
+
+    clearInterval(interval);
+    interval = setInterval(()=>{
+        timer++;
+        document.getElementById("time").textContent = timer;
+    },1000);
+
+    render();
+}
+
+function shuffle(){
+    do{
+        for(let i=tiles.length-1;i>0;i--){
+            let j = Math.floor(Math.random()*(i+1));
+            [tiles[i],tiles[j]] = [tiles[j],tiles[i]];
+        }
+    } while(!isSolvable() || isSolved());
+}
+
+function isSolvable(){
+    let inv = 0;
+    for(let i=0;i<15;i++){
+        for(let j=i+1;j<15;j++){
+            if(tiles[i] && tiles[j] && tiles[i] > tiles[j]) inv++;
+        }
+    }
+    let emptyRow = Math.floor(tiles.indexOf(null)/4);
+    return (inv + emptyRow) % 2 === 1;
+}
+
+function render(){
+    boardElement.innerHTML="";
+    tiles.forEach((value,index)=>{
+        const tile = document.createElement("div");
+        tile.classList.add("tile");
+        if(value === null){
+            tile.classList.add("empty");
+        } else {
+            tile.textContent = value;
+            tile.addEventListener("click",()=>moveTile(index));
+        }
+        boardElement.appendChild(tile);
+    });
+}
+
+function moveTile(index){
+    const emptyIndex = tiles.indexOf(null);
+    const validMoves = [
+        emptyIndex-1,
+        emptyIndex+1,
+        emptyIndex-4,
+        emptyIndex+4
+    ];
+
+    if(validMoves.includes(index) &&
+       isAdjacent(index, emptyIndex)){
+        [tiles[index],tiles[emptyIndex]] =
+        [tiles[emptyIndex],tiles[index]];
+        moves++;
+        document.getElementById("moves").textContent = moves;
+        render();
+        if(isSolved()){
+            clearInterval(interval);
+            setTimeout(()=>{
+                alert("🎉 You solved it in "+moves+" moves and "+timer+" seconds!");
+            },200);
+        }
+    }
+}
+
+function isAdjacent(i,j){
+    const row1=Math.floor(i/4), col1=i%4;
+    const row2=Math.floor(j/4), col2=j%4;
+    return Math.abs(row1-row2)+Math.abs(col1-col2)===1;
+}
+
+function isSolved(){
+    for(let i=0;i<15;i++){
+        if(tiles[i]!==i+1) return false;
+    }
+    return tiles[15]===null;
+}
+
+function restart(){
+    init();
+}
+
+init();
+</script>
+
+</body>
+</html>
